@@ -75,3 +75,13 @@ For agents, follow [AGENTS.md](AGENTS.md).
 [MIT](LICENSE)
 
 Third-party dependencies and their licenses are disclosed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+## FlashTeam implementation
+
+The [`flashteam-implementation`](https://github.com/maxsainz2000/deepseek-harness/tree/flashteam-implementation)
+branch adds the FlashTeam plugin in [`dsh-flashteam`](dsh-flashteam), based on
+[`flashteam_implementation_blueprint.md`](flashteam_implementation_blueprint.md).
+
+Its compiled `dist/` output is committed, so installing that branch does not
+require a local build step. See [`dsh-flashteam/README.md`](dsh-flashteam/README.md)
+for installation, configuration, tools, slash commands, and development instructions.

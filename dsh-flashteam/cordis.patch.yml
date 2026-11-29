@@ -1,0 +1,4 @@
+- insert:
+    - id: flashteam
+      name: dsh-flashteam
+      config: {}
