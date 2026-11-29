@@ -865,8 +865,8 @@ test('rejects multiple, unknown, legacy, and Issue-source PR labels', () => {
   )
 })
 
-const mockPolicyApi = (t, { pull = {}, requested = true, reviews = [], issues = {}, priority = 'P1', projectError = false } = {}) => {
-  const environment = ['GH_TOKEN', 'GITHUB_TOKEN', 'PROJECT_TOKEN', 'GITHUB_API_URL', 'GITHUB_OUTPUT']
+const mockPolicyApi = (t, { pull = {}, requested = true, reviews = [], issues = {}, priority = 'P1', projectError = false, projectAvailable = true } = {}) => {
+  const environment = ['GH_TOKEN', 'GITHUB_TOKEN', 'PROJECT_TOKEN', 'PROJECT_AVAILABLE', 'GITHUB_API_URL', 'GITHUB_OUTPUT']
   const previous = new Map(environment.map((key) => [key, process.env[key]]))
   const directory = mkdtempSync(join(tmpdir(), 'dsh-policy-'))
   t.after(() => {
@@ -879,6 +879,7 @@ const mockPolicyApi = (t, { pull = {}, requested = true, reviews = [], issues = 
   for (const key of environment) delete process.env[key]
   process.env.GITHUB_TOKEN = 'repository-token'
   process.env.GITHUB_OUTPUT = join(directory, 'output')
+  if (!projectAvailable) process.env.PROJECT_AVAILABLE = 'false'
   const requests = []
   const output = []
   t.mock.method(process.stdout, 'write', (text) => { output.push(text); return true })
@@ -978,6 +979,16 @@ test('fails closed when current resolving Issues need a Project token preflight 
   assert.equal(fixture.requests.length, 6)
 })
 
+test('skips Project Priority reads when the trusted token was not minted', async (t) => {
+  const fixture = mockPolicyApi(t, {
+    pull: { body: 'Fixes #2' },
+    issues: { 2: { priority: null } },
+    projectAvailable: false,
+  })
+  await runPullRequestCheck({ pull_request: { number: 10 } })
+  assert.ok(!fixture.requests.includes('/graphql'))
+})
+
 test('performs no lifecycle requests for removed signals or title-only edits', async (t) => {
   const fixture = mockPolicyApi(t)
   for (const action of ['synchronize', 'labeled', 'unlabeled']) {
@@ -1006,9 +1017,12 @@ test('keeps trusted preflight before token minting and required policy unconditi
   assert.ok(steps[1].includes('node .github/issue-management/policy.mjs pr-preflight'))
   assert.ok(steps[1].includes('if [ -f .github/issue-management/selective-preflight.json ]; then'))
   assert.doesNotMatch(steps[1], /secrets\.|PROJECT_TOKEN|if:/)
-  assert.ok(steps[2].includes("if: ${{ steps.preflight.outputs.needs-project == 'true' }}"))
+  assert.doesNotMatch(source, /if:.*secrets\./)
+  assert.ok(job.includes('ISSUE_APP_CONFIGURED: ${{ vars.DSH_ISSUE_APP_CLIENT_ID != \'\' && secrets.DSH_ISSUE_APP_PRIVATE_KEY != \'\' }}'))
+  assert.ok(steps[2].includes("if: ${{ steps.preflight.outputs.needs-project == 'true' && env.ISSUE_APP_CONFIGURED == 'true' }}"))
   assert.ok(steps[2].includes('permission-organization-projects: read'))
   assert.ok(steps[3].includes('PROJECT_TOKEN: ${{ steps.app-token.outputs.token }}'))
+  assert.ok(steps[3].includes("PROJECT_AVAILABLE: ${{ steps.app-token.outcome == 'success' && 'true' || 'false' }}"))
   assert.ok(steps[3].includes('run: node .github/issue-management/policy.mjs pr'))
   assert.ok(steps[3].includes("if: ${{ steps.preflight.outputs.legacy-automated != 'true' }}"))
 })

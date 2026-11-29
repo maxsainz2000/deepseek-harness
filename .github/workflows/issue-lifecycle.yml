@@ -33,6 +33,8 @@ concurrency:
 jobs:
   lifecycle:
     name: Issue lifecycle
+    env:
+      ISSUE_APP_CONFIGURED: ${{ vars.DSH_ISSUE_APP_CLIENT_ID != '' && secrets.DSH_ISSUE_APP_PRIVATE_KEY != '' }}
     if: >-
       (github.event_name != 'pull_request_review' || github.event.review.state == 'changes_requested') &&
       (github.event_name != 'pull_request' || github.event.action != 'edited' || github.event.changes.body != null)
@@ -45,13 +47,15 @@ jobs:
           persist-credentials: false
       - name: Create project token
         id: app-token
+        if: ${{ env.ISSUE_APP_CONFIGURED == 'true' }}
         uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1
         with:
           client-id: ${{ vars.DSH_ISSUE_APP_CLIENT_ID }}
           private-key: ${{ secrets.DSH_ISSUE_APP_PRIVATE_KEY }}
-          owner: deepseek-harness
-          repositories: deepseek-harness
+          owner: ${{ github.event.repository.owner.login }}
+          repositories: ${{ github.event.repository.name }}
       - name: Handle repository event
+        if: ${{ steps.app-token.outcome == 'success' }}
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
         run: node .github/issue-management/policy.mjs lifecycle
