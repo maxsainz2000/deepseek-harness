@@ -15,6 +15,8 @@ jobs:
   policy:
     name: Issue policy
     runs-on: ubuntu-latest
+    env:
+      ISSUE_APP_CONFIGURED: ${{ vars.DSH_ISSUE_APP_CLIENT_ID != '' && secrets.DSH_ISSUE_APP_PRIVATE_KEY != '' }}
     steps:
       - name: Check out trusted policy
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -40,13 +42,13 @@ jobs:
           fi
       - name: Create Project read token
         id: app-token
-        if: ${{ steps.preflight.outputs.needs-project == 'true' }}
+        if: ${{ steps.preflight.outputs.needs-project == 'true' && env.ISSUE_APP_CONFIGURED == 'true' }}
         uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1
         with:
           client-id: ${{ vars.DSH_ISSUE_APP_CLIENT_ID }}
           private-key: ${{ secrets.DSH_ISSUE_APP_PRIVATE_KEY }}
-          owner: deepseek-harness
-          repositories: deepseek-harness
+          owner: ${{ github.event.repository.owner.login }}
+          repositories: ${{ github.event.repository.name }}
           permission-issues: read
           permission-organization-projects: read
       # Re-read current state even after an exempt preflight; never replace a failure with an edit skip.
@@ -55,4 +57,5 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
           PROJECT_TOKEN: ${{ steps.app-token.outputs.token }}
+          PROJECT_AVAILABLE: ${{ steps.app-token.outcome == 'success' && 'true' || 'false' }}
         run: node .github/issue-management/policy.mjs pr

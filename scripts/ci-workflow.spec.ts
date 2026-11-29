@@ -1373,13 +1373,14 @@ describe('Weighted approval workflow', () => {
     })
     const token = steps.find(step => step.id === 'decision-token')
     expect(token).toMatchObject({
+      if: '${{ env.APPROVAL_APP_CONFIGURED == \'true\' }}',
       'continue-on-error': true,
       uses: 'actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1',
       with: {
         'client-id': '${{ vars.DSH_APPROVAL_APP_CLIENT_ID }}',
         'private-key': '${{ secrets.DSH_APPROVAL_APP_PRIVATE_KEY }}',
-        owner: 'deepseek-harness',
-        repositories: 'deepseek-harness',
+        owner: '${{ github.event.repository.owner.login }}',
+        repositories: '${{ github.event.repository.name }}',
         'permission-checks': 'write',
       },
     })
@@ -1430,7 +1431,10 @@ describe('Weighted approval workflow', () => {
     expect(record?.run).toBe("echo 'Recorded a weighted approval review event.'")
     expect(recordSteps).toHaveLength(1)
     expect(JSON.stringify(publisher)).not.toContain('github.event.pull_request.head')
-    expect(JSON.stringify(publisher).match(/secrets\.[A-Za-z0-9_]+/gu)).toEqual(['secrets.DSH_APPROVAL_APP_PRIVATE_KEY'])
+    expect(JSON.stringify(publisher).match(/secrets\.[A-Za-z0-9_]+/gu)).toEqual([
+      'secrets.DSH_APPROVAL_APP_PRIVATE_KEY',
+      'secrets.DSH_APPROVAL_APP_PRIVATE_KEY',
+    ])
     expect(JSON.stringify(reviewEvent)).not.toContain('github.token')
     expect(JSON.stringify(reviewEvent)).not.toContain('secrets.')
   })
@@ -1467,8 +1471,12 @@ describe('Issue lifecycle workflow', () => {
     const steps = lifecycleJob.steps.filter(isRecord)
     const tokenStep = steps.find(s => s.name === 'Create project token')
     const handleStep = steps.find(s => s.name === 'Handle repository event')
-    expect(tokenStep?.if).toBeUndefined()
-    expect(handleStep?.if).toBeUndefined()
+    expect(tokenStep?.if).toBe("${{ env.ISSUE_APP_CONFIGURED == 'true' }}")
+    expect(tokenStep?.with).toMatchObject({
+      owner: '${{ github.event.repository.owner.login }}',
+      repositories: '${{ github.event.repository.name }}',
+    })
+    expect(handleStep?.if).toBe("${{ steps.app-token.outcome == 'success' }}")
 
     // issue-policy owns PR validation; it is read-only and a real gate.
     const policyPullRequest = workflowEvent(policy, 'pull_request')
@@ -1492,13 +1500,13 @@ describe('Issue lifecycle workflow', () => {
 
     expect(tokenStep).toMatchObject({
       id: 'app-token',
-      if: "${{ steps.preflight.outputs.needs-project == 'true' }}",
+      if: "${{ steps.preflight.outputs.needs-project == 'true' && env.ISSUE_APP_CONFIGURED == 'true' }}",
       uses: 'actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1',
       with: {
         'client-id': '${{ vars.DSH_ISSUE_APP_CLIENT_ID }}',
         'private-key': '${{ secrets.DSH_ISSUE_APP_PRIVATE_KEY }}',
-        owner: 'deepseek-harness',
-        repositories: 'deepseek-harness',
+        owner: '${{ github.event.repository.owner.login }}',
+        repositories: '${{ github.event.repository.name }}',
         'permission-issues': 'read',
         'permission-organization-projects': 'read',
       },
@@ -1507,6 +1515,7 @@ describe('Issue lifecycle workflow', () => {
       env: {
         GITHUB_TOKEN: '${{ github.token }}',
         PROJECT_TOKEN: '${{ steps.app-token.outputs.token }}',
+        PROJECT_AVAILABLE: "${{ steps.app-token.outcome == 'success' && 'true' || 'false' }}",
       },
     })
   })

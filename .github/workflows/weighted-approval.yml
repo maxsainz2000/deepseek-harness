@@ -29,6 +29,8 @@ jobs:
     name: weighted approval publisher
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    env:
+      APPROVAL_APP_CONFIGURED: ${{ vars.DSH_APPROVAL_APP_CLIENT_ID != '' && secrets.DSH_APPROVAL_APP_PRIVATE_KEY != '' }}
     steps:
       # SECURITY: the status-writing job executes policy from the trusted default
       # branch and reads pull-request reviews and comments only as API data.
@@ -44,12 +46,13 @@ jobs:
       - name: Create decision check token
         id: decision-token
         continue-on-error: true
+        if: ${{ env.APPROVAL_APP_CONFIGURED == 'true' }}
         uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1
         with:
           client-id: ${{ vars.DSH_APPROVAL_APP_CLIENT_ID }}
           private-key: ${{ secrets.DSH_APPROVAL_APP_PRIVATE_KEY }}
-          owner: deepseek-harness
-          repositories: deepseek-harness
+          owner: ${{ github.event.repository.owner.login }}
+          repositories: ${{ github.event.repository.name }}
           permission-checks: write
       - name: Revoke previous approval status
         id: revoke

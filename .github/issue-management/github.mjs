@@ -6,6 +6,17 @@ import config from './config.json' with { type: 'json' }
 
 const API_VERSION = '2026-03-10'
 
+/** Same-repository owner and name, preferring the Actions repository context. */
+export function repository() {
+  const value = process.env.GITHUB_REPOSITORY
+  if (!value) return { owner: config.organization, repository: config.repository }
+  const separator = value.indexOf('/')
+  if (separator <= 0 || separator === value.length - 1 || value.indexOf('/', separator + 1) !== -1) {
+    throw new Error(`GITHUB_REPOSITORY 格式无效：${value}`)
+  }
+  return { owner: value.slice(0, separator), repository: value.slice(separator + 1) }
+}
+
 function token() {
   const value = process.env.GH_TOKEN || process.env.GITHUB_TOKEN
   if (!value) throw new Error('GH_TOKEN 或 GITHUB_TOKEN 未设置')
@@ -14,6 +25,11 @@ function token() {
 
 function projectToken() {
   return process.env.PROJECT_TOKEN || token()
+}
+
+/** Whether this checkout has a usable Project read token. */
+export function projectAvailable() {
+  return process.env.PROJECT_AVAILABLE !== 'false'
 }
 
 /**
@@ -69,7 +85,8 @@ export async function graphql(query, variables) {
  * @returns {Promise<object|null>} Issue snapshot, or null when the number identifies a pull request.
  */
 export async function issueSnapshot(number, status = undefined) {
-  const issue = await api(`/repos/${config.organization}/${config.repository}/issues/${number}`)
+  const target = repository()
+  const issue = await api(`/repos/${target.owner}/${target.repository}/issues/${number}`)
   if (issue.pull_request) return null
   const context = await projectContext(number)
   return {
@@ -92,6 +109,7 @@ export async function issueSnapshot(number, status = undefined) {
  * @returns {Promise<object>} Project, Issue, fields, optional item, and status actor; never writes.
  */
 export async function projectContext(number, includeStatusActor = false, includeStartDate = false) {
+  const target = repository()
   const data = await graphql(
     `query(
       $organization: String!
@@ -159,8 +177,8 @@ export async function projectContext(number, includeStatusActor = false, include
       }
     }`,
     {
-      organization: config.organization,
-      repository: config.repository,
+      organization: target.owner,
+      repository: target.repository,
       number,
       project: config.projectNumber,
       includeStatusActor,
