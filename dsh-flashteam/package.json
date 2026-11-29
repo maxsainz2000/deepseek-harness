@@ -5,7 +5,7 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/maxsa/dsh-flashteam.git"
+    "url": "git+https://github.com/maxsainz2000/deepseek-harness.git"
   },
   "type": "module",
   "main": "./dist/index.js",

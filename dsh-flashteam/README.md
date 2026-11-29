@@ -6,16 +6,16 @@
 
 - Node.js 22 or newer
 - `pnpm`
-- DSH `0.2.3-alpha.2`
+- DSH `0.2.3-alpha.2` or newer within the `0.2.3-alpha` line, including `0.2.3-alpha.3`
 - A Git repository with a working `git` executable
 - A registered DSH subagent provider for Workers and Verifiers
 
 ## Install
 
-For a checked-out GitHub repository, install the published source tree with:
+Install the pinned implementation branch from GitHub with:
 
 ```sh
-dsh plugin --profile web add github:maxsa/dsh-flashteam --save-exact
+dsh plugin --profile web add 'github:maxsainz2000/deepseek-harness#flashteam-implementation&path:dsh-flashteam' --save-exact
 ```
 
 From the workspace root, add the local package with:
