@@ -78,7 +78,7 @@ Third-party dependencies and their licenses are disclosed in [THIRD_PARTY_NOTICE
 
 ## FlashTeam implementation
 
-The [`flashteam-implementation`](https://github.com/maxsainz2000/deepseek-harness/tree/flashteam-implementation)
+The [`flashteam-integration`](https://github.com/maxsainz2000/deepseek-harness/tree/flashteam-integration)
 branch adds the FlashTeam plugin in [`dsh-flashteam`](dsh-flashteam), based on
 [`flashteam_implementation_blueprint.md`](flashteam_implementation_blueprint.md).
 

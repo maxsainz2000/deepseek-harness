@@ -7,6 +7,7 @@
 - Node.js 22 or newer
 - `pnpm`
 - DSH `0.2.3-alpha.2` or newer within the `0.2.3-alpha` line, including `0.2.3-alpha.3`
+  (the plugin package pins `0.2.3-alpha.2` peer dependencies)
 - A Git repository with a working `git` executable
 - A registered DSH subagent provider for Workers and Verifiers
 
@@ -15,7 +16,7 @@
 Install the pinned implementation branch from GitHub with:
 
 ```sh
-dsh plugin --profile web add 'github:maxsainz2000/deepseek-harness#flashteam-implementation&path:dsh-flashteam' --save-exact
+dsh plugin --profile web add 'github:maxsainz2000/deepseek-harness#flashteam-integration&path:dsh-flashteam' --save-exact
 ```
 
 From the workspace root, add the local package with:
@@ -82,7 +83,9 @@ pnpm build
 pnpm test
 ```
 
-The Vitest suite includes mocked subagent orchestration and deterministic gate tests. It does not substitute for the live two-task DSH smoke test in a real repository.
+The Vitest suite includes mocked subagent orchestration and deterministic gate tests, but the live two-task
+DSH smoke test from the implementation blueprint has not been run. The automated suite does not replace two
+concurrent tasks driven through a mounted DSH profile.
 
 ## License
 
